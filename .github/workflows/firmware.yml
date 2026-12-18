@@ -1,0 +1,35 @@
+name: Firmware checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: python firmware/dev.py setup
+      - run: python firmware/dev.py test
+      - run: python firmware/dev.py test-web
+      - run: node --input-type=module -e "console.log(await (await import('./firmware/tests/web_logic_tests.mjs')).run())"
+      - run: python firmware/dev.py build --env feather_s3
+      - name: Inspect CI image and retain its fingerprint
+        run: |
+          cd firmware
+          .dev/platformio/packages/tool-esptool/esptool --chip esp32s3 image-info .pio/build/feather_s3/firmware.bin | tee image-info.txt
+          sha256sum .pio/build/feather_s3/firmware.bin > ci-sha256.txt
+        shell: bash
+      - uses: actions/upload-artifact@v6
+        with:
+          name: build-evidence
+          if-no-files-found: error
+          path: |
+            firmware/image-info.txt
+            firmware/ci-sha256.txt

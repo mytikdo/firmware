@@ -1,0 +1,9 @@
+firmware/.pio/
+firmware/.dev/
+__pycache__/
+.flash/
+*.bin
+*.elf
+*.map
+.DS_Store
+firmware/include/web_assets.generated.h
